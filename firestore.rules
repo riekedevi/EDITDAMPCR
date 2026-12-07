@@ -1,0 +1,276 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Reusable Hardened Primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isParentUserPresent(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function isValidPlatform(p) {
+      return p in ['Instagram', 'TikTok', 'Threads', 'Facebook', 'WhatsApp'];
+    }
+
+    function isValidRegion(r) {
+      return r in ['Solo', 'Sragen', 'Sukoharjo', 'Karanganyar', 'Boyolali', 'Klaten', 'Jogja'];
+    }
+
+    function isValidStatus(s) {
+      return s in ['Draft', 'Ready', 'Published'];
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'email', 'displayName', 'createdAt', 'updatedAt'])
+        && data.uid is string && data.uid == userId && data.uid == request.auth.uid
+        && data.email is string && data.email.size() <= 254
+        && (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 120))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidProject(data, userId, projectId) {
+      return data.keys().hasAll(['id', 'ownerId', 'title', 'platform', 'category', 'region', 'slides', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'title', 'platform', 'category', 'region', 'slides', 'caption', 'hashtags', 'favorite', 'status', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == projectId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && isValidPlatform(data.platform)
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && isValidRegion(data.region)
+        && data.slides is list && data.slides.size() >= 1 && data.slides.size() <= 15
+        && (!('caption' in data) || (data.caption is string && data.caption.size() <= 5000))
+        && (!('hashtags' in data) || (data.hashtags is list && data.hashtags.size() <= 30 && (data.hashtags.size() == 0 || data.hashtags[0] is string)))
+        && (!('favorite' in data) || data.favorite is bool)
+        && isValidStatus(data.status)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTemplate(data, userId, templateId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'category', 'platform', 'style', 'width', 'height', 'backgroundColor', 'objects', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'category', 'platform', 'style', 'width', 'height', 'backgroundColor', 'previewAccent', 'objects', 'createdAt'])
+        && data.id is string && data.id == templateId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 140
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && isValidPlatform(data.platform)
+        && data.style is string && data.style.size() >= 1 && data.style.size() <= 80
+        && data.width is int && data.width >= 100 && data.width <= 4320
+        && data.height is int && data.height >= 100 && data.height <= 4320
+        && data.backgroundColor is string && data.backgroundColor.size() <= 40
+        && (!('previewAccent' in data) || (data.previewAccent is string && data.previewAccent.size() <= 40))
+        && data.objects is list && data.objects.size() <= 80
+        && data.createdAt is timestamp;
+    }
+
+    function isValidBrandKit(data, userId) {
+      return data.keys().hasAll(['ownerId', 'brandName', 'website', 'primaryColors', 'secondaryColors', 'headingFont', 'bodyFont', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'brandName', 'tagline', 'website', 'whatsapp', 'defaultCta', 'primaryColors', 'secondaryColors', 'headingFont', 'bodyFont', 'mainLogoUrl', 'regionalLogos', 'captionTemplates', 'regionalHashtags', 'updatedAt'])
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.brandName is string && data.brandName.size() >= 1 && data.brandName.size() <= 100
+        && (!('tagline' in data) || (data.tagline is string && data.tagline.size() <= 140))
+        && data.website is string && data.website.size() <= 200
+        && (!('whatsapp' in data) || (data.whatsapp is string && data.whatsapp.size() <= 40))
+        && (!('defaultCta' in data) || (data.defaultCta is string && data.defaultCta.size() <= 300))
+        && data.primaryColors is list && data.primaryColors.size() <= 12 && (data.primaryColors.size() == 0 || data.primaryColors[0] is string)
+        && data.secondaryColors is list && data.secondaryColors.size() <= 12 && (data.secondaryColors.size() == 0 || data.secondaryColors[0] is string)
+        && data.headingFont is string && data.headingFont.size() <= 160
+        && data.bodyFont is string && data.bodyFont.size() <= 160
+        && (!('mainLogoUrl' in data) || (data.mainLogoUrl is string && data.mainLogoUrl.size() <= 2000))
+        && (!('regionalLogos' in data) || data.regionalLogos is map)
+        && (!('captionTemplates' in data) || (data.captionTemplates is list && data.captionTemplates.size() <= 20 && (data.captionTemplates.size() == 0 || data.captionTemplates[0] is string)))
+        && (!('regionalHashtags' in data) || data.regionalHashtags is map)
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidPhoto(data, userId, photoId) {
+      return data.keys().hasAll(['id', 'ownerId', 'name', 'url', 'storagePath', 'source', 'favorite', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'name', 'url', 'storagePath', 'source', 'favorite', 'width', 'height', 'createdAt'])
+        && data.id is string && data.id == photoId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
+        && data.url is string && data.url.size() >= 1 && data.url.size() <= 2048
+        && data.storagePath is string && data.storagePath.size() >= 1 && data.storagePath.size() <= 512
+        && data.source in ['uploaded', 'camera', 'ai-generated']
+        && data.favorite is bool
+        && (!('width' in data) || data.width is int)
+        && (!('height' in data) || data.height is int)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidPlannerItem(data, userId, plannerId) {
+      return data.keys().hasAll(['id', 'ownerId', 'title', 'date', 'time', 'platform', 'region', 'category', 'status', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'title', 'date', 'time', 'platform', 'region', 'category', 'status', 'notes', 'projectId', 'createdAt', 'updatedAt'])
+        && data.id is string && data.id == plannerId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 180
+        && data.date is string && data.date.size() == 10 && data.date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && data.time is string && data.time.size() == 5 && data.time.matches('^\\d{2}:\\d{2}$')
+        && isValidPlatform(data.platform)
+        && isValidRegion(data.region)
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && isValidStatus(data.status)
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 2000))
+        && (!('projectId' in data) || (data.projectId is string && data.projectId.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidHistoryRecord(data, userId, historyId) {
+      return data.keys().hasAll(['id', 'ownerId', 'promptSummary', 'platform', 'category', 'region', 'output', 'createdAt'])
+        && data.keys().hasOnly(['id', 'ownerId', 'promptSummary', 'platform', 'category', 'region', 'caption', 'hashtags', 'output', 'projectId', 'createdAt'])
+        && data.id is string && data.id == historyId && isValidId(data.id)
+        && data.ownerId is string && data.ownerId == userId && data.ownerId == request.auth.uid
+        && data.promptSummary is string && data.promptSummary.size() >= 1 && data.promptSummary.size() <= 400
+        && data.platform is string && data.platform.size() >= 1 && data.platform.size() <= 40
+        && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
+        && isValidRegion(data.region)
+        && (!('caption' in data) || (data.caption is string && data.caption.size() <= 5000))
+        && (!('hashtags' in data) || (data.hashtags is list && data.hashtags.size() <= 30 && (data.hashtags.size() == 0 || data.hashtags[0] is string)))
+        && data.output is map
+        && (!('projectId' in data) || (data.projectId is string && data.projectId.size() <= 128))
+        && data.createdAt is timestamp;
+    }
+
+    // Connection check doc
+    match /test/connection {
+      allow get: if isSignedIn();
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow create: if isVerifiedOwner(userId) && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId) && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'updatedAt']);
+
+      match /projects/{projectId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(projectId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(projectId)
+          && isValidProject(incoming(), userId, projectId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isParentUserPresent(userId);
+        allow update: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(projectId)
+          && isValidProject(incoming(), userId, projectId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'platform', 'category', 'region', 'slides', 'caption', 'hashtags', 'favorite', 'status', 'updatedAt'])
+          && isParentUserPresent(userId);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(projectId);
+      }
+
+      match /templates/{templateId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(templateId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(templateId)
+          && isValidTemplate(incoming(), userId, templateId)
+          && incoming().createdAt == request.time
+          && isParentUserPresent(userId);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(templateId);
+      }
+
+      match /settings/{settingId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(settingId);
+        allow create: if isVerifiedOwner(userId) && isValidId(userId) && settingId == 'brandKit'
+          && isValidBrandKit(incoming(), userId)
+          && incoming().updatedAt == request.time
+          && isParentUserPresent(userId);
+        allow update: if isVerifiedOwner(userId) && isValidId(userId) && settingId == 'brandKit'
+          && isValidBrandKit(incoming(), userId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['brandName', 'tagline', 'website', 'whatsapp', 'defaultCta', 'primaryColors', 'secondaryColors', 'headingFont', 'bodyFont', 'mainLogoUrl', 'regionalLogos', 'captionTemplates', 'regionalHashtags', 'updatedAt'])
+          && isParentUserPresent(userId);
+      }
+
+      match /photos/{photoId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(photoId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(photoId)
+          && isValidPhoto(incoming(), userId, photoId)
+          && incoming().createdAt == request.time
+          && isParentUserPresent(userId);
+        allow update: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(photoId)
+          && isValidPhoto(incoming(), userId, photoId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().diff(existing()).affectedKeys().hasOnly(['name', 'favorite'])
+          && isParentUserPresent(userId);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(photoId);
+      }
+
+      match /planner/{plannerId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(plannerId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(plannerId)
+          && isValidPlannerItem(incoming(), userId, plannerId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && isParentUserPresent(userId);
+        allow update: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(plannerId)
+          && isValidPlannerItem(incoming(), userId, plannerId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'date', 'time', 'platform', 'region', 'category', 'status', 'notes', 'projectId', 'updatedAt'])
+          && isParentUserPresent(userId);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(plannerId);
+      }
+
+      match /history/{historyId} {
+        allow get: if isOwner(userId) && isValidId(userId) && isValidId(historyId);
+        allow list: if isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(historyId)
+          && isValidHistoryRecord(incoming(), userId, historyId)
+          && incoming().createdAt == request.time
+          && isParentUserPresent(userId);
+        allow delete: if isVerifiedOwner(userId) && isValidId(userId) && isValidId(historyId);
+      }
+    }
+  }
+}

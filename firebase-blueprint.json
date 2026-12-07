@@ -1,0 +1,169 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated studio user profile and preferences.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "displayName": { "type": "string", "maxLength": 120 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    },
+    "StudioProject": {
+      "title": "StudioProject",
+      "description": "Editable multi-slide Dampingcare social design project.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "platform": { "type": "string", "enum": ["Instagram", "TikTok", "Threads", "Facebook", "WhatsApp"] },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "region": { "type": "string", "enum": ["Solo", "Sragen", "Sukoharjo", "Karanganyar", "Boyolali", "Klaten", "Jogja"] },
+        "slides": { "type": "array" },
+        "caption": { "type": "string", "maxLength": 5000 },
+        "hashtags": { "type": "array" },
+        "favorite": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["Draft", "Ready", "Published"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "platform", "category", "region", "slides", "status", "createdAt", "updatedAt"]
+    },
+    "CustomTemplate": {
+      "title": "CustomTemplate",
+      "description": "User-saved editable design template.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "platform": { "type": "string", "enum": ["Instagram", "TikTok", "Threads", "Facebook", "WhatsApp"] },
+        "style": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "width": { "type": "integer" },
+        "height": { "type": "integer" },
+        "backgroundColor": { "type": "string", "maxLength": 40 },
+        "previewAccent": { "type": "string", "maxLength": 40 },
+        "objects": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "category", "platform", "style", "width", "height", "backgroundColor", "objects", "createdAt"]
+    },
+    "BrandKit": {
+      "title": "BrandKit",
+      "description": "Dampingcare brand visual identity guide.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "brandName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "tagline": { "type": "string", "maxLength": 140 },
+        "website": { "type": "string", "maxLength": 200 },
+        "whatsapp": { "type": "string", "maxLength": 40 },
+        "defaultCta": { "type": "string", "maxLength": 300 },
+        "primaryColors": { "type": "array" },
+        "secondaryColors": { "type": "array" },
+        "headingFont": { "type": "string", "maxLength": 160 },
+        "bodyFont": { "type": "string", "maxLength": 160 },
+        "mainLogoUrl": { "type": "string", "maxLength": 2000 },
+        "regionalLogos": { "type": "object" },
+        "captionTemplates": { "type": "array" },
+        "regionalHashtags": { "type": "object" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "brandName", "website", "primaryColors", "secondaryColors", "headingFont", "bodyFont", "updatedAt"]
+    },
+    "PhotoAsset": {
+      "title": "PhotoAsset",
+      "description": "Photo stored in Firebase Storage with Firestore metadata.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "url": { "type": "string", "minLength": 1, "maxLength": 2048 },
+        "storagePath": { "type": "string", "minLength": 1, "maxLength": 512 },
+        "source": { "type": "string", "enum": ["uploaded", "camera", "ai-generated"] },
+        "favorite": { "type": "boolean" },
+        "width": { "type": "integer" },
+        "height": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "name", "url", "storagePath", "source", "favorite", "createdAt"]
+    },
+    "PlannerItem": {
+      "title": "PlannerItem",
+      "description": "Scheduled social media content plan entry.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 180 },
+        "date": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "maxLength": 10 },
+        "time": { "type": "string", "pattern": "^\\d{2}:\\d{2}$", "maxLength": 5 },
+        "platform": { "type": "string", "enum": ["Instagram", "TikTok", "Threads", "Facebook", "WhatsApp"] },
+        "region": { "type": "string", "enum": ["Solo", "Sragen", "Sukoharjo", "Karanganyar", "Boyolali", "Klaten", "Jogja"] },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "status": { "type": "string", "enum": ["Draft", "Ready", "Published"] },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "title", "date", "time", "platform", "region", "category", "status", "createdAt", "updatedAt"]
+    },
+    "ContentHistoryRecord": {
+      "title": "ContentHistoryRecord",
+      "description": "Saved AI generation record and prompt history.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "ownerId": { "type": "string", "minLength": 1, "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "promptSummary": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "platform": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "category": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "region": { "type": "string", "enum": ["Solo", "Sragen", "Sukoharjo", "Karanganyar", "Boyolali", "Klaten", "Jogja"] },
+        "caption": { "type": "string", "maxLength": 5000 },
+        "hashtags": { "type": "array" },
+        "output": { "type": "object" },
+        "projectId": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "ownerId", "promptSummary", "platform", "category", "region", "output", "createdAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private studio user profile."
+    },
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/StudioProject" },
+      "description": "User's editable multi-slide design projects."
+    },
+    "/users/{userId}/templates/{templateId}": {
+      "schema": { "$ref": "#/entities/CustomTemplate" },
+      "description": "User's saved custom design templates."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/BrandKit" },
+      "description": "User's Dampingcare Brand Kit configuration."
+    },
+    "/users/{userId}/photos/{photoId}": {
+      "schema": { "$ref": "#/entities/PhotoAsset" },
+      "description": "User's photo library metadata."
+    },
+    "/users/{userId}/planner/{plannerId}": {
+      "schema": { "$ref": "#/entities/PlannerItem" },
+      "description": "User's scheduled social media content plans."
+    },
+    "/users/{userId}/history/{historyId}": {
+      "schema": { "$ref": "#/entities/ContentHistoryRecord" },
+      "description": "User's AI content generation history."
+    }
+  }
+}
